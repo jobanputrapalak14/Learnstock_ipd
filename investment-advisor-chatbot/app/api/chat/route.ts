@@ -19,13 +19,27 @@ export async function POST(req: Request) {
   try {
     const { messages }: { messages: Message[] } = await req.json();
 
+    let apiKey = process.env.GROQ_API_KEY || "";
+    apiKey = apiKey.trim().replace(/^["']|["']$/g, "");
+
+    if (!apiKey) {
+      console.error("[v0] Groq API Error: GROQ_API_KEY is not defined");
+      return new Response(
+        JSON.stringify({ error: "GROQ_API_KEY is missing or empty. Please check your .env file inside investment-advisor-chatbot directory." }),
+        {
+          status: 400,
+          headers: { "Content-Type": "application/json", ...CORS_HEADERS },
+        }
+      );
+    }
+
     const response = await fetch(
       "https://api.groq.com/openai/v1/chat/completions",
       {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${process.env.GROQ_API_KEY}`,
+          Authorization: `Bearer ${apiKey}`,
         },
         body: JSON.stringify({
           model: "llama-3.3-70b-versatile",
@@ -38,12 +52,21 @@ export async function POST(req: Request) {
     );
 
     if (!response.ok) {
-      const error = await response.text();
-      console.error("[v0] Groq API Error:", error);
+      const errorText = await response.text();
+      console.error("[v0] Groq API Error:", errorText);
+      let errorMessage = "Failed to generate response";
+      try {
+        const errorJson = JSON.parse(errorText);
+        if (errorJson?.error?.message) {
+          errorMessage = errorJson.error.message;
+        }
+      } catch (e) {
+        // Keep default
+      }
       return new Response(
-        JSON.stringify({ error: "Failed to generate response" }),
+        JSON.stringify({ error: errorMessage }),
         {
-          status: 500,
+          status: response.status,
           headers: { "Content-Type": "application/json", ...CORS_HEADERS },
         }
       );

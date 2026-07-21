@@ -88,7 +88,7 @@ Provide personalized investment advice based on their profile. Be professional, 
               role: "user",
               content: conciseMode
                 ? fullSystemPrompt +
-                  "\n\nPlease keep responses concise (about 100-150 words) and prefer short bullet points when appropriate."
+                "\n\nPlease keep responses concise (about 100-150 words) and prefer short bullet points when appropriate."
                 : fullSystemPrompt,
             },
             ...messages.map((msg) => ({
@@ -105,7 +105,16 @@ Provide personalized investment advice based on their profile. Be professional, 
 
       if (!response.ok) {
         const text = await response.text().catch(() => "");
-        throw new Error(`Advisor API error ${response.status}: ${text}`);
+        let errMsg = text;
+        try {
+          const parsed = JSON.parse(text);
+          if (parsed && parsed.error) {
+            errMsg = parsed.error;
+          }
+        } catch (e) {
+          // not JSON
+        }
+        throw new Error(errMsg || `Status ${response.status}`);
       }
 
       const data = await response.json();
@@ -172,23 +181,21 @@ Provide personalized investment advice based on their profile. Be professional, 
               return (
                 <div
                   key={message.id}
-                  className={`flex ${
-                    message.role === "user" ? "justify-end" : "justify-start"
-                  }`}
+                  className={`flex ${message.role === "user" ? "justify-end" : "justify-start"
+                    }`}
                 >
                   <Card
-                    className={`max-w-md px-4 py-3 ${
-                      message.role === "user"
-                        ? ""
-                        : "bg-card text-foreground border-border"
-                    }`}
+                    className={`max-w-md px-4 py-3 ${message.role === "user"
+                      ? ""
+                      : "bg-card text-foreground border-border"
+                      }`}
                     style={
                       message.role === "user"
                         ? {
-                            background:
-                              "linear-gradient(90deg,#16a34a,#059669)",
-                            color: "white",
-                          }
+                          background:
+                            "linear-gradient(90deg,#16a34a,#059669)",
+                          color: "white",
+                        }
                         : undefined
                     }
                   >
