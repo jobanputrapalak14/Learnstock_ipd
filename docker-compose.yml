@@ -1,0 +1,41 @@
+services:
+  python-api:
+    build:
+      context: ./python-api
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      - PORT=8000
+      - GROQ_API_KEY=${GROQ_API_KEY:-}
+      - NEWS_API_KEY=${NEWS_API_KEY:-}
+    restart: unless-stopped
+
+  chatbot:
+    build:
+      context: ./investment-advisor-chatbot
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"
+    environment:
+      - PORT=3000
+      - HOSTNAME=0.0.0.0
+      - GROQ_API_KEY=${GROQ_API_KEY:-}
+      - MODEL=${MODEL:-llama-3.3-70b-versatile}
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        VITE_SUPABASE_URL: ${VITE_SUPABASE_URL:-}
+        VITE_SUPABASE_ANON_KEY: ${VITE_SUPABASE_ANON_KEY:-}
+        VITE_PY_API_BASE_URL: ${VITE_PY_API_BASE_URL:-/py-api}
+        VITE_ADVISOR_URL: ${VITE_ADVISOR_URL:-/advisor-api}
+    ports:
+      - "8080:8080"
+    depends_on:
+      - python-api
+      - chatbot
+    restart: unless-stopped
